@@ -63,12 +63,17 @@
         creer_jeu(input$images$datapath, input$dos$datapath, file, input$forme,
                   as.numeric(input$k), input$taille, input$retournement, input$graine, input$tailles))
     })
-  session$onSessionEnded(function() shiny::stopApp())
+  # session$onSessionEnded(function() shiny::stopApp())
 }
 
 #' Lance l'application (aussi disponible dans le menu Addins de RStudio).
 lancer_app <- function() {
   ancien <- options(shiny.maxRequestSize = 200 * 1024^2)
   on.exit(options(ancien))
-  shiny::runGadget(shiny::shinyApp(.ui(), .serveur), viewer = shiny::browserViewer())
+  serveur <- function(input, output, session) {
+    .serveur(input, output, session)
+    session$onSessionEnded(function() shiny::stopApp())
+  }
+  shiny::runGadget(shiny::shinyApp(.ui(), serveur),
+                   viewer = shiny::browserViewer())
 }

@@ -5,9 +5,9 @@ quelconques partagent exactement une image.
 
 ## Installation et utilisation
 
-    install.packages(c("shiny", "magick", "testthat", "devtools"))
-    devtools::install("chemin/vers/pairimage")
-    pairimage::lancer_app()   # ou menu Addins de RStudio
+    install.packages("pak")
+    pak::pkg_install("CedricMondy/LetsPairImages")
+    LetsPairImages::lancer_app()   # ou menu Addins de RStudio
 
 Impression : A4, échelle 100 %, recto-verso avec le même retournement que celui
 choisi dans l'application.

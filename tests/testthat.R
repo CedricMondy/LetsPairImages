@@ -1,3 +1,3 @@
 library(testthat)
-library(pairimage)
-test_check("pairimage")
+library(LetsPairImages)
+test_check("LetsPairImages")
