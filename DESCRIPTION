@@ -1,0 +1,18 @@
+Package: LetsPairImages
+Title: Créer des jeux de cartes à image commune
+Version: 0.1.0
+Date: 2026-12-30
+Authors@R: person("Cédric", "Mondy", email = "cedric.mondy@gmail.com", role = c("aut", "cre", "cph"))
+Description: Crée, à partir de vos propres images, des jeux de cartes dans lesquels
+    deux cartes quelconques partagent exactement une image. Fournit une application
+    'Shiny' (addin 'RStudio') et produit un PDF à imprimer en recto-verso. La
+    première version du code a été rédigée avec l'assistance de 'Claude'
+    ('Anthropic').
+License: GPL-3
+Encoding: UTF-8
+Language: fr
+Depends: R (>= 4.1.0)
+Imports: grDevices, grid, magick, shiny, stats, utils
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+RoxygenNote: 7.3.3

@@ -1,0 +1,4 @@
+Name: Créateur de jeu à symbole commun
+Description: Ouvre l'application de création de cartes
+Binding: lancer_app
+Interactive: true
