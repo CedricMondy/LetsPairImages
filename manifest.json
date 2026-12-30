@@ -1438,7 +1438,7 @@
   },
   "files": {
     ".Rbuildignore": {
-      "checksum": "8aefc9d5ad960b160960176892b0661b"
+      "checksum": "e4719335ff84ecc8bc5a2ac2cb2bb0f4"
     },
     "app.R": {
       "checksum": "125efce6b8d45d00ff643267ee90ad5d"
@@ -1480,7 +1480,7 @@
       "checksum": "fb58e4a497a4d8d23a9b22946eea2874"
     },
     "README.md": {
-      "checksum": "7691cf72569b03404279e63216c9c4e5"
+      "checksum": "91d18a86c507e784e7e87dc0df156ed4"
     },
     "tests/testthat.R": {
       "checksum": "19e6c0cd0769b99baffd77c20ddf461c"
