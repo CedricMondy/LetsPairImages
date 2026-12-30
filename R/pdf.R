@@ -9,12 +9,14 @@
 #' @param retournement Réglage recto-verso de l'imprimante : "long" ou "court" bord.
 #' @param tailles Tailles des images sur une carte : "aleatoire", "trois" ou "uniforme".
 #' @param facteurs Proportions grande, moyenne, petite (si tailles = "trois").
+#' @param ecart Espace minimal entre deux images, en mm.
+#' @param marge Distance minimale entre les images et le bord, en mm.
 #' @param graine Graine pour reproduire la même disposition.
 creer_jeu <- function(images, dos, fichier = "jeu.pdf",
                       forme = c("ronde", "hexagonale", "carree"), k = 8,
                       taille = 85, retournement = c("long", "court"), graine = 1,
                       tailles = c("aleatoire", "trois", "uniforme"),
-                      facteurs = c(1.45, 1, 0.7)) {
+                      facteurs = c(1.45, 1, 0.7), ecart = 1, marge = 2) {
   tailles <- match.arg(tailles)
   stopifnot(length(facteurs) == 3, all(facteurs > 0))
   forme <- match.arg(forme)
@@ -27,11 +29,11 @@ creer_jeu <- function(images, dos, fichier = "jeu.pdf",
   nc <- floor((page[1] - 2 * bord + ecart) / (taille + ecart))
   nl <- floor((page[2] - 2 * bord + ecart) / (h + ecart))
   if (nc < 1 || nl < 1) stop("Carte trop grande pour une page A4.")
-
+  
   set.seed(graine)
   imgs <- lapply(images[seq_len(n)], .lire)
   img_dos <- .lire(dos, px = 900)
-
+  
   grDevices::pdf(fichier, width = page[1] / 25.4, height = page[2] / 25.4)
   on.exit(grDevices::dev.off())
   i <- seq_len(n) - 1
@@ -40,14 +42,14 @@ creer_jeu <- function(images, dos, fichier = "jeu.pdf",
   x <- page[1] / 2 + (col - (nc - 1) / 2) * (taille + ecart)
   y <- page[2] / 2 - (lig - (nl - 1) / 2) * (h + ecart)
   mm <- function(v) grid::unit(v, "mm")
-
+  
   premiere <- TRUE
   for (lot in split(seq_len(n), i %/% (nc * nl))) {
     if (!premiere) grid::grid.newpage()
     premiere <- FALSE
     for (j in lot) {
       grid::pushViewport(.fenetre(mm(x[j]), mm(y[j]), mm(taille), taille))
-      .recto(imgs, cartes[[j]], forme, taille, tailles, facteurs)
+      .recto(imgs, cartes[[j]], forme, taille, tailles, facteurs, ecart, marge)
       grid::popViewport()
     }
     grid::grid.newpage()

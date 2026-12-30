@@ -9,47 +9,73 @@
 
 .hauteur <- function(forme, taille) if (forme == "hexagonale") taille * sqrt(3) / 2 else taille
 
-# Le disque (x, y, r) tient-il dans la carte ?
-.dedans <- function(x, y, r, forme, taille) {
+# Cellules utilisables de la carte, à `marge` mm du bord
+.interieur <- function(x, y, forme, taille, marge) {
   R <- taille / 2
   switch(forme,
-    ronde = sqrt(x^2 + y^2) + r <= R,
-    carree = max(abs(x), abs(y)) + r <= R,
-    hexagonale = {
-      a <- pi / 6 + (0:5) * pi / 3
-      all(x * cos(a) + y * sin(a) <= R * sqrt(3) / 2 - r)
-    })
+         ronde = sqrt(x^2 + y^2) <= R - marge,
+         carree = pmax(abs(x), abs(y)) <= R - marge,
+         hexagonale = {
+           ok <- TRUE
+           for (a in pi / 6 + (0:5) * pi / 3)
+             ok <- ok & (x * cos(a) + y * sin(a) <= R * sqrt(3) / 2 - marge)
+           ok
+         })
 }
 
-# Placement aléatoire de k disques sans chevauchement ; on réduit si ça ne tient pas.
-.placer <- function(k, forme, taille, marge = 2, tailles = "aleatoire",
-                    facteurs = c(1.45, 1, 0.7)) {
+# Placement selon la forme réelle des images, sur une grille de pas `pas` mm.
+# d = diagonale de l'image en mm ; on réduit toutes les images tant que ça ne tient pas.
+.placer <- function(images, forme, taille, ecart = 1, marge = 2,
+                    tailles = "aleatoire", facteurs = c(1.45, 1, 0.7), pas = 0.5) {
+  k <- length(images)
   poids <- switch(tailles,
-    aleatoire = stats::runif(k, 0.7, 1.3),
-    trois = rep_len(facteurs, k),   # grande, moyenne, petite, à parts quasi égales
-    uniforme = rep(1, k))
-  # les plus grandes sont placées en premier
+                  aleatoire = stats::runif(k, 0.7, 1.3),
+                  trois = rep_len(facteurs, k),
+                  uniforme = rep(1, k))
   poids <- sort(poids, decreasing = TRUE)
-  base <- taille / 2 * 0.95 / sqrt(k)
+  angle <- stats::runif(k, 0, 360)
+  
+  bord <- ceiling(ecart / pas) + 2
+  N <- ceiling(taille / pas) + 2 * bord
+  co <- (seq_len(N) - (N + 1) / 2) * pas
+  libre <- outer(co, co, .interieur, forme = forme, taille = taille, marge = marge)
+  r <- ceiling(ecart / pas)
+  disque <- expand.grid(i = -r:r, j = -r:r)
+  disque <- disque[disque$i^2 + disque$j^2 <= (ecart / pas)^2, ]
+  halo <- disque$i + disque$j * N
+  
+  base <- 1.6 * taille / sqrt(k)
   repeat {
-    r <- poids * base
+    if (base < taille / 50) stop("Impossible de placer les images : réduisez les marges.")
+    occupe <- !libre
+    d <- pmin(poids * base, taille)
     x <- y <- numeric(k)
-    ok <- TRUE
-    for (i in seq_len(k)) {
+    for (n in seq_len(k)) {
+      a <- angle[n] * pi / 180
+      u <- images[[n]]$u * d[n] / pas
+      v <- images[[n]]$v * d[n] / pas
+      i <- round(u * cos(a) - v * sin(a))
+      j <- round(u * sin(a) + v * cos(a))
+      cellules <- unique(i + j * N)
+      test <- cellules[seq(1, length(cellules), length.out = min(200, length(cellules)))]
+      ci <- c(1 - min(i), N - max(i))
+      cj <- c(1 - min(j), N - max(j))
       ok <- FALSE
-      for (essai in 1:400) {
-        p <- stats::runif(2, -taille / 2, taille / 2)
-        j <- seq_len(i - 1)
-        if (.dedans(p[1], p[2], r[i] + marge, forme, taille) &&
-            all(sqrt((x[j] - p[1])^2 + (y[j] - p[2])^2) >= r[j] + r[i] + 0.8)) {
-          x[i] <- p[1]; y[i] <- p[2]; ok <- TRUE
+      if (ci[1] <= ci[2] && cj[1] <= cj[2]) for (essai in 1:300) {
+        px <- ci[1] + sample.int(ci[2] - ci[1] + 1, 1) - 1
+        py <- cj[1] + sample.int(cj[2] - cj[1] + 1, 1) - 1
+        centre <- px + (py - 1) * N
+        # test rapide sur quelques points, puis test complet
+        if (!any(occupe[test + centre]) && !any(occupe[cellules + centre])) {
+          occupe[as.vector(outer(cellules + centre, halo, "+"))] <- TRUE
+          x[n] <- co[px]; y[n] <- co[py]; ok <- TRUE
           break
         }
       }
       if (!ok) break
     }
-    if (ok) return(data.frame(x = x, y = y, r = r))
-    base <- base * 0.96
+    if (ok) return(data.frame(x = x, y = y, d = d, angle = angle))
+    base <- base * 0.94
   }
 }
 
@@ -58,7 +84,16 @@
   img <- magick::image_trim(img)
   img <- magick::image_resize(img, paste0(px, "x", px, ">"))
   info <- magick::image_info(img)
-  list(raster = grDevices::as.raster(img), ratio = info$width / info$height)
+  # pixels opaques (version réduite), en fraction de la diagonale
+  mini <- magick::image_data(magick::image_resize(img, "128x128"), "rgba")
+  W <- dim(mini)[2]; H <- dim(mini)[3]
+  alpha <- matrix(as.integer(mini[4, , ]), W, H)
+  op <- which(alpha > 20, arr.ind = TRUE)
+  if (nrow(op) == 0) stop("Une image est entièrement transparente.")
+  diagonale <- sqrt(W^2 + H^2)
+  list(raster = grDevices::as.raster(img), ratio = info$width / info$height,
+       u = unname(op[, 1] - (W + 1) / 2) / diagonale,
+       v = -unname(op[, 2] - (H + 1) / 2) / diagonale)
 }
 
 # Fenêtre d'une carte, graduée en mm
@@ -68,19 +103,19 @@
 }
 
 .recto <- function(images, ids, forme, taille, tailles = "aleatoire",
-                   facteurs = c(1.45, 1, 0.7)) {
-  pos <- .placer(length(ids), forme, taille, tailles = tailles, facteurs = facteurs)
+                   facteurs = c(1.45, 1, 0.7), ecart = 1, marge = 2) {
   ids <- sample(ids)
+  pos <- .placer(images[ids], forme, taille, ecart, marge, tailles, facteurs)
   c_ <- .contour(forme, taille)
   grid::grid.polygon(c_$x, c_$y, default.units = "native",
                      gp = grid::gpar(col = "grey40", fill = "white", lwd = 0.7))
   for (i in seq_along(ids)) {
     im <- images[[ids[i]]]
-    h <- 2 * pos$r[i] / sqrt(1 + im$ratio^2)  # diagonale = diamètre du disque
+    h <- pos$d[i] / sqrt(1 + im$ratio^2)
     grid::pushViewport(grid::viewport(
       grid::unit(pos$x[i], "native"), grid::unit(pos$y[i], "native"),
       width = grid::unit(h * im$ratio, "native"), height = grid::unit(h, "native"),
-      angle = stats::runif(1, 0, 360)))
+      angle = pos$angle[i]))
     grid::grid.raster(im$raster, width = 1, height = 1)
     grid::popViewport()
   }

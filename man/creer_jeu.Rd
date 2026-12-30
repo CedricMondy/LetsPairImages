@@ -14,7 +14,9 @@ creer_jeu(
   retournement = c("long", "court"),
   graine = 1,
   tailles = c("aleatoire", "trois", "uniforme"),
-  facteurs = c(1.45, 1, 0.7)
+  facteurs = c(1.45, 1, 0.7),
+  ecart = 1,
+  marge = 2
 )
 }
 \arguments{
@@ -37,6 +39,10 @@ creer_jeu(
 \item{tailles}{Tailles des images sur une carte : "aleatoire", "trois" ou "uniforme".}
 
 \item{facteurs}{Proportions grande, moyenne, petite (si tailles = "trois").}
+
+\item{ecart}{Espace minimal entre deux images, en mm.}
+
+\item{marge}{Distance minimale entre les images et le bord, en mm.}
 }
 \description{
 Crée le PDF recto-verso (pages impaires : faces ; pages paires : dos).

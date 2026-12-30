@@ -8,10 +8,12 @@
     shiny::sidebarLayout(
       shiny::sidebarPanel(
         shiny::radioButtons("forme", "Forme des cartes",
-          c("Ronde" = "ronde", "Hexagonale" = "hexagonale", "Carrée" = "carree")),
+                            c("Ronde" = "ronde", "Hexagonale" = "hexagonale", "Carrée" = "carree")),
         shiny::selectInput("k", "Images par carte", choix, selected = 8),
         shiny::radioButtons("tailles", "Taille des images",
-          c("Aléatoire" = "aleatoire", "Trois tailles" = "trois", "Identiques" = "uniforme")),
+                            c("Aléatoire" = "aleatoire", "Trois tailles" = "trois", "Identiques" = "uniforme")),
+        shiny::sliderInput("ecart", "Espace entre les images (mm)", 0, 5, 1, step = 0.5),
+        shiny::sliderInput("marge", "Marge au bord (mm)", 0, 10, 2, step = 0.5),
         shiny::fileInput("images", "Vos images", multiple = TRUE, accept = types,
                          buttonLabel = "Choisir", placeholder = "PNG ou JPG"),
         shiny::textOutput("compte"),
@@ -19,7 +21,7 @@
                          buttonLabel = "Choisir", placeholder = "Une image"),
         shiny::sliderInput("taille", "Taille (mm)", 55, 130, 85),
         shiny::radioButtons("retournement", "Impression recto-verso",
-          c("Retourner sur le bord long" = "long", "Retourner sur le bord court" = "court")),
+                            c("Retourner sur le bord long" = "long", "Retourner sur le bord court" = "court")),
         shiny::numericInput("graine", "Disposition (changez pour mélanger)", 1),
         shiny::downloadButton("pdf", "Télécharger le PDF")
       ),
@@ -48,7 +50,8 @@
       grid::popViewport()
     }
     grid::grid.newpage()
-    une(0.25, function() .recto(imgs, seq_along(imgs), input$forme, input$taille, input$tailles))
+    une(0.25, function() .recto(imgs, seq_along(imgs), input$forme, input$taille, input$tailles,
+                                ecart = input$ecart, marge = input$marge))
     if (!is.null(input$dos))
       une(0.75, function() .verso(.lire(input$dos$datapath), input$forme, input$taille, 0))
   })
@@ -60,10 +63,10 @@
         shiny::req(FALSE)
       }
       shiny::withProgress(message = "Création du PDF...",
-        creer_jeu(input$images$datapath, input$dos$datapath, file, input$forme,
-                  as.numeric(input$k), input$taille, input$retournement, input$graine, input$tailles))
+                          creer_jeu(input$images$datapath, input$dos$datapath, file, input$forme,
+                                    as.numeric(input$k), input$taille, input$retournement, input$graine, input$tailles,
+                                    ecart = input$ecart, marge = input$marge))
     })
-  # session$onSessionEnded(function() shiny::stopApp())
 }
 
 #' Lance l'application (aussi disponible dans le menu Addins de RStudio).
@@ -74,6 +77,5 @@ lancer_app <- function() {
     .serveur(input, output, session)
     session$onSessionEnded(function() shiny::stopApp())
   }
-  shiny::runGadget(shiny::shinyApp(.ui(), serveur),
-                   viewer = shiny::browserViewer())
+  shiny::runGadget(shiny::shinyApp(.ui(), serveur), viewer = shiny::browserViewer())
 }
